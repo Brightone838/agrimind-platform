@@ -1,0 +1,35 @@
+version: '3.9'
+services:
+  backend:
+    build:
+      context: ./backend
+      target: development
+    volumes:
+      - ./backend/src:/app/src
+      - ./backend/.env:/app/.env
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: debug
+    command: npm run dev
+
+  ai-service:
+    environment:
+      ENVIRONMENT: development
+      LOG_LEVEL: DEBUG
+    volumes:
+      - ./ai-service:/app
+    command: uvicorn main:app --reload --host 0.0.0.0 --port 8000
+
+  frontend:
+    build:
+      context: ./frontend
+      target: development
+    volumes:
+      - ./frontend/src:/app/src
+      - ./frontend/public:/app/public
+    ports: ["3000:3000"]
+    environment:
+      REACT_APP_API_URL: http://localhost:5000/api/v1
+      REACT_APP_WS_URL:  http://localhost:5000
+      CHOKIDAR_USEPOLLING: "true"
+    command: npm start

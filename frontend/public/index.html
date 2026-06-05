@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#16a34a" />
+    <meta name="description" content="AgriMind — AI-powered smart agriculture platform for African farmers. Disease detection, IoT sensors, smart irrigation, and direct marketplace." />
+    <meta name="keywords" content="agriculture, AI, farming, Kenya, Africa, crop disease, IoT, smart farming" />
+    <meta name="author" content="AgriMind Technologies Ltd" />
+
+    <meta property="og:title" content="AgriMind — AI Smart Agriculture" />
+    <meta property="og:description" content="AI-powered farming platform for African farmers. Detect diseases, monitor soil, optimize irrigation." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://agrimind.ai" />
+    <meta property="og:image" content="/icons/og-image.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="AgriMind — AI Smart Agriculture" />
+    <meta name="twitter:description" content="AI-powered farming for African farmers." />
+
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/icon-32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/icon-16.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    <title>AgriMind — AI Smart Agriculture</title>
+
+    <style>
+      #root-loader {
+        position: fixed; inset: 0;
+        background: #030712;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 16px; z-index: 9999;
+        font-family: 'Space Grotesk', sans-serif;
+        transition: opacity 0.4s ease;
+      }
+      #root-loader.hidden { opacity: 0; pointer-events: none; }
+      .loader-icon {
+        width: 56px; height: 56px;
+        background: linear-gradient(135deg, #16a34a, #166534);
+        border-radius: 16px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 28px;
+        animation: pulse-loader 1.5s ease-in-out infinite;
+      }
+      .loader-text { color: #fff; font-size: 22px; font-weight: 800; }
+      .loader-text span { color: #16a34a; }
+      .loader-sub { color: #6b7280; font-size: 13px; font-weight: 500; }
+      .loader-bar {
+        width: 200px; height: 3px;
+        background: rgba(255,255,255,0.1);
+        border-radius: 999px; overflow: hidden;
+      }
+      .loader-bar-fill {
+        height: 100%; width: 0%;
+        background: linear-gradient(90deg, #16a34a, #22c55e);
+        border-radius: 999px;
+        animation: load-progress 1.8s ease forwards;
+      }
+      @keyframes pulse-loader {
+        0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(22,163,74,0.4); }
+        50% { transform: scale(1.05); box-shadow: 0 0 0 12px rgba(22,163,74,0); }
+      }
+      @keyframes load-progress {
+        0% { width: 0% } 60% { width: 70% } 80% { width: 85% } 100% { width: 100% }
+      }
+    </style>
+  </head>
+  <body>
+    <noscript>
+      <div style="font-family:sans-serif;text-align:center;padding:40px;background:#030712;color:#fff;min-height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column">
+        <div style="font-size:48px;margin-bottom:16px">🌿</div>
+        <h1>AgriMind requires JavaScript</h1>
+        <p style="color:#6b7280">Please enable JavaScript to use AgriMind.</p>
+        <p style="color:#6b7280;margin-top:16px">Feature phone? Dial <strong style="color:#16a34a">*384#</strong> instead — no internet needed!</p>
+      </div>
+    </noscript>
+
+    <div id="root-loader">
+      <div class="loader-icon">🌿</div>
+      <div class="loader-text">Agri<span>Mind</span></div>
+      <div class="loader-sub">Loading AI Farm Intelligence...</div>
+      <div class="loader-bar"><div class="loader-bar-fill"></div></div>
+    </div>
+
+    <div id="root"></div>
+
+    <!-- SERVICE WORKER DISABLED - Removed to fix infinite loading -->
+    <script>
+      // Hide loader when React mounts
+      function hideLoader() {
+        const loader = document.getElementById('root-loader');
+        if (loader) { 
+          loader.classList.add('hidden'); 
+          setTimeout(() => loader.remove(), 400); 
+        }
+      }
+      
+      let checkCount = 0;
+      const checkInterval = setInterval(() => {
+        checkCount++;
+        const root = document.getElementById('root');
+        if (root && root.children.length > 0) {
+          clearInterval(checkInterval);
+          hideLoader();
+        }
+        if (checkCount > 30) {
+          clearInterval(checkInterval);
+          hideLoader();
+        }
+      }, 500);
+    </script>
+  </body>
+</html>

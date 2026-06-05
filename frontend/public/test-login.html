@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>AgriMind Test Login</title>
+    <style>
+        body { font-family: Arial; padding: 40px; background: #030712; color: white; }
+        input, button { padding: 10px; margin: 5px; border-radius: 8px; border: none; }
+        input { width: 250px; background: #1f2937; color: white; }
+        button { background: #16a34a; color: white; cursor: pointer; }
+        pre { background: #1f2937; padding: 15px; border-radius: 8px; overflow: auto; margin-top: 20px; }
+        .success { color: #22c55e; }
+        .error { color: #ef4444; }
+    </style>
+</head>
+<body>
+    <h1>🌿 AgriMind Test Login</h1>
+    <p>This page tests if the backend login works and saves the token.</p>
+    
+    <div>
+        <input type="text" id="email" value="james.kimani@demo.com" style="width:250px">
+        <input type="password" id="password" value="Demo_Password2025!" style="width:150px">
+        <button onclick="testLogin()">Login & Save Token</button>
+        <button onclick="checkToken()">Check Token</button>
+        <button onclick="goToDashboard()">Go to Dashboard</button>
+    </div>
+    
+    <div id="result"></div>
+    
+    <script>
+        async function testLogin() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const resultDiv = document.getElementById('result');
+            
+            resultDiv.innerHTML = '<p>Logging in...</p>';
+            
+            try {
+                const response = await fetch('http://localhost:5000/api/v1/auth/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password })
+                });
+                
+                const data = await response.json();
+                console.log('Response:', data);
+                
+                if (data.success && data.data?.accessToken) {
+                    const token = data.data.accessToken;
+                    const user = data.data.user;
+                    
+                    const authData = {
+                        state: {
+                            user: user,
+                            token: token,
+                            refreshToken: data.data.refreshToken,
+                            isAuthenticated: true
+                        },
+                        version: 0
+                    };
+                    localStorage.setItem('agrimind-auth', JSON.stringify(authData));
+                    
+                    resultDiv.innerHTML = `
+                        <div class="success">✅ LOGIN SUCCESSFUL!</div>
+                        <pre>Token saved to localStorage</pre>
+                        <pre>User: ${JSON.stringify(user, null, 2)}</pre>
+                        <button onclick="goToDashboard()">Go to Dashboard</button>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<div class="error">❌ Login failed: ${data.message || 'Unknown error'}</div>`;
+                }
+            } catch (err) {
+                resultDiv.innerHTML = `<div class="error">❌ Error: ${err.message}</div>`;
+            }
+        }
+        
+        function checkToken() {
+            const saved = localStorage.getItem('agrimind-auth');
+            const resultDiv = document.getElementById('result');
+            if (saved) {
+                resultDiv.innerHTML = `<div class="success">✅ Token exists!</div><pre>${saved}</pre>`;
+            } else {
+                resultDiv.innerHTML = `<div class="error">❌ No token found in localStorage</div>`;
+            }
+        }
+        
+        function goToDashboard() {
+            window.location.href = '/dashboard';
+        }
+        
+        // Check on load
+        checkToken();
+    </script>
+</body>
+</html>

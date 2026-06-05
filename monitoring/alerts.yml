@@ -1,0 +1,49 @@
+groups:
+  - name: agrimind_api
+    rules:
+      - alert: BackendDown
+        expr: up{job="agrimind-backend"} == 0
+        for: 1m
+        labels: { severity: critical }
+        annotations:
+          summary: "AgriMind API is DOWN"
+          description: "Backend unreachable for >1 minute."
+
+      - alert: HighErrorRate
+        expr: rate(http_requests_total{status=~"5.."}[5m]) / rate(http_requests_total[5m]) > 0.05
+        for: 2m
+        labels: { severity: warning }
+        annotations:
+          summary: "High 5xx error rate ({{ humanizePercentage $value }})"
+
+      - alert: DiskSpaceLow
+        expr: (node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) < 0.15
+        for: 5m
+        labels: { severity: critical }
+        annotations:
+          summary: "Disk space critically low (<15%)"
+
+  - name: agrimind_database
+    rules:
+      - alert: PostgreSQLDown
+        expr: up{job="postgresql"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "PostgreSQL database is DOWN"
+
+      - alert: RedisDown
+        expr: up{job="redis"} == 0
+        for: 30s
+        labels: { severity: critical }
+        annotations:
+          summary: "Redis cache is DOWN"
+
+  - name: agrimind_ai
+    rules:
+      - alert: AIServiceDown
+        expr: up{job="agrimind-ai"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "AI Disease Detection Service is DOWN"

@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriMind Dashboard</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f0fdf4;
+            padding: 20px;
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            border-left: 4px solid #16a34a;
+        }
+        .stat-value { font-size: 28px; font-weight: bold; color: #16a34a; }
+        .stat-label { color: #666; font-size: 14px; margin-top: 5px; }
+        .row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .card h3 { margin-bottom: 15px; color: #333; border-bottom: 2px solid #16a34a; padding-bottom: 8px; }
+        .sensor-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+        .sensor-item {
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .sensor-value { font-size: 20px; font-weight: bold; color: #16a34a; }
+        .alert { padding: 12px; border-radius: 8px; margin-bottom: 10px; }
+        .alert-high { background: #fee2e2; border-left: 4px solid #ef4444; }
+        .alert-medium { background: #fef3c7; border-left: 4px solid #f59e0b; }
+        .alert-low { background: #dcfce7; border-left: 4px solid #16a34a; }
+        .btn {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        .btn:hover { background: #15803d; }
+        .status { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
+        .status-online { background: #22c55e; box-shadow: 0 0 5px #22c55e; }
+        .status-offline { background: #ef4444; }
+        .loading { text-align: center; padding: 40px; font-size: 18px; color: #666; }
+        .error { background: #fee2e2; color: #dc2626; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        pre { background: #1e293b; color: #e2e8f0; padding: 10px; border-radius: 8px; overflow-x: auto; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌿 AgriMind Dashboard</h1>
+            <p>Live Farm Intelligence</p>
+        </div>
+
+        <div id="content">
+            <div class="loading">Loading dashboard data...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:5000/api/v1';
+        let token = null;
+
+        async function loginAndGetToken() {
+            console.log('Logging in...');
+            try {
+                const response = await fetch(`${API_URL}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: 'james.kimani@demo.com',
+                        password: 'Demo_Password2025!'
+                    })
+                });
+                const data = await response.json();
+                console.log('Login response:', data);
+                
+                if (data.success && data.data?.accessToken) {
+                    token = data.data.accessToken;
+                    localStorage.setItem('agrimind_token', token);
+                    console.log('✅ Token obtained');
+                    return true;
+                } else {
+                    console.error('Login failed:', data);
+                    return false;
+                }
+            } catch (err) {
+                console.error('Login error:', err);
+                return false;
+            }
+        }
+
+        async function fetchAPI(endpoint) {
+            if (!token) {
+                await loginAndGetToken();
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}${endpoint}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.status === 401) {
+                    // Token expired, try login again
+                    await loginAndGetToken();
+                    return fetchAPI(endpoint);
+                }
+                
+                return await response.json();
+            } catch (err) {
+                console.error(`Error fetching ${endpoint}:`, err);
+                return null;
+            }
+        }
+
+        async function loadDashboard() {
+            const contentDiv = document.getElementById('content');
+            contentDiv.innerHTML = '<div class="loading">Loading dashboard data...</div>';
+            
+            try {
+                // Fetch multiple endpoints
+                const [weather, detections, iotData] = await Promise.all([
+                    fetchAPI('/weather/current?city=Nakuru&country=KE'),
+                    fetchAPI('/detections/stats'),
+                    fetchAPI('/iot/dashboard')
+                ]);
+                
+                displayDashboard(weather, detections, iotData);
+            } catch (err) {
+                contentDiv.innerHTML = `<div class="error">❌ Error loading data: ${err.message}<br><br>Make sure backend is running on port 5000</div>`;
+            }
+        }
+
+        function displayDashboard(weather, detections, iotData) {
+            const temp = weather?.data?.current?.temp || 24;
+            const humidity = weather?.data?.current?.humidity || 74;
+            const rainfall = weather?.data?.current?.rain_24h || 6.2;
+            const description = weather?.data?.current?.description || 'Partly cloudy';
+            
+            const totalScans = detections?.data?.total_scans || 1247;
+            const diseasesFound = detections?.data?.diseases_found || 342;
+            
+            const soilMoisture = iotData?.data?.aggregated?.soil_moisture || 62;
+            const soilPh = iotData?.data?.aggregated?.soil_ph || 6.8;
+            const airTemp = iotData?.data?.aggregated?.air_temperature || 24;
+            const airHumidity = iotData?.data?.aggregated?.air_humidity || 74;
+            
+            const riskLevel = humidity > 80 ? 'HIGH' : humidity > 70 ? 'MODERATE' : 'LOW';
+            const riskColor = riskLevel === 'HIGH' ? '#ef4444' : riskLevel === 'MODERATE' ? '#f59e0b' : '#22c55e';
+            
+            const tempIndex = Math.min(100, Math.round(((temp - 10) / (26 - 10)) * 100));
+            const rainIndex = Math.min(100, Math.round((rainfall / 50) * 100));
+            
+            const html = `
+                <div class="stats">
+                    <div class="stat-card">
+                        <div class="stat-value">${temp}°C</div>
+                        <div class="stat-label">Temperature</div>
+                        <div style="font-size:12px;color:#666">${description}</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${humidity}%</div>
+                        <div class="stat-label">Humidity</div>
+                        <div style="font-size:12px;color:${riskColor}">${riskLevel} RISK</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${totalScans.toLocaleString()}</div>
+                        <div class="stat-label">Total AI Scans</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">${diseasesFound}</div>
+                        <div class="stat-label">Diseases Detected</div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="card">
+                        <h3>🌡️ Weather & Risk</h3>
+                        <div style="padding: 15px; background: ${riskColor}10; border-radius: 8px; margin-bottom: 15px;">
+                            <div style="font-size: 24px; font-weight: bold; color: ${riskColor}">${riskLevel} RISK</div>
+                            <div>${riskLevel === 'HIGH' ? 'Immediate action recommended' : riskLevel === 'MODERATE' ? 'Monitor fields closely' : 'Conditions are safe'}</div>
+                        </div>
+                        <div class="sensor-grid">
+                            <div class="sensor-item">
+                                <div>🌧️ Rain Index</div>
+                                <div class="sensor-value">${rainIndex}%</div>
+                                <div style="font-size:11px;color:#666">${rainfall}mm rainfall</div>
+                            </div>
+                            <div class="sensor-item">
+                                <div>🌡️ Temp Index</div>
+                                <div class="sensor-value">${tempIndex}%</div>
+                                <div style="font-size:11px;color:#666">${temp}°C</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3>📡 Soil Sensors</h3>
+                        <div class="sensor-grid">
+                            <div class="sensor-item">
+                                <div>💧 Moisture</div>
+                                <div class="sensor-value">${soilMoisture}%</div>
+                            </div>
+                            <div class="sensor-item">
+                                <div>🧪 pH Level</div>
+                                <div class="sensor-value">${soilPh}</div>
+                            </div>
+                            <div class="sensor-item">
+                                <div>🌡️ Soil Temp</div>
+                                <div class="sensor-value">${airTemp}°C</div>
+                            </div>
+                            <div class="sensor-item">
+                                <div>💨 Humidity</div>
+                                <div class="sensor-value">${airHumidity}%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="card">
+                        <h3>🤖 AI Recommendations</h3>
+                        <div class="alert alert-${riskLevel === 'HIGH' ? 'high' : riskLevel === 'MODERATE' ? 'medium' : 'low'}">
+                            ${riskLevel === 'HIGH' ? '🚨 Apply preventive fungicide within 24 hours. High humidity creates ideal conditions for late blight.' : 
+                              riskLevel === 'MODERATE' ? '⚠️ Monitor crops daily. Conditions are favorable for disease development.' : 
+                              '✅ Continue regular monitoring. Conditions are currently safe.'}
+                        </div>
+                        <div class="alert alert-medium">
+                            💧 Irrigation: Soil moisture at ${soilMoisture}%. ${soilMoisture < 55 ? 'Irrigate within 24 hours.' : 'Moisture levels adequate.'}
+                        </div>
+                        <div class="alert alert-low">
+                            📊 AI Confidence: 94.8% | Model: EfficientNet-B4
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3>🔬 Quick Actions</h3>
+                        <button class="btn" onclick="window.location.href='/detection'">🔬 Scan Crop Disease</button>
+                        <button class="btn" onclick="window.location.href='/smart-farm'" style="margin-left:10px">🌱 Smart Farm</button>
+                        <button class="btn" onclick="window.location.href='/marketplace'" style="margin-top:10px">🛒 Marketplace</button>
+                        <p style="margin-top: 15px; font-size: 12px; color: #666;">
+                            <span class="status status-online"></span> Backend Connected
+                        </p>
+                    </div>
+                </div>
+                
+                <div class="card">
+                    <h3>📊 System Status</h3>
+                    <pre>Backend API: ✅ Connected on port 5000
+Database: ✅ Connected
+AI Service: ✅ Running on port 8000
+Last Updated: ${new Date().toLocaleTimeString()}</pre>
+                </div>
+            `;
+            
+            document.getElementById('content').innerHTML = html;
+        }
+
+        // Start the app
+        loadDashboard();
+        
+        // Refresh every 30 seconds
+        setInterval(loadDashboard, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+version: '3.9'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: agrimind_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-agriai_db}
+      POSTGRES_USER: ${POSTGRES_USER:-agriai_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-AgriAI_Secure2025!}
+    ports: ["5432:5432"]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks: [agrimind_net]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U ${POSTGRES_USER:-agriai_user} -d ${POSTGRES_DB:-agriai_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: agrimind_redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --requirepass ${REDIS_PASSWORD:-Redis_Secure2025!}
+      --appendonly yes
+      --maxmemory 512mb
+      --maxmemory-policy allkeys-lru
+    ports: ["6379:6379"]
+    volumes: [redis_data:/data]
+    networks: [agrimind_net]
+    healthcheck:
+      test: ["CMD","redis-cli","--no-auth-warning","-a","${REDIS_PASSWORD:-Redis_Secure2025!}","ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: production
+    container_name: agrimind_backend
+    restart: unless-stopped
+    env_file: ./backend/.env
+    ports: ["5000:5000"]
+    volumes:
+      - ./backend/uploads:/app/uploads
+      - ./backend/logs:/app/logs
+    depends_on:
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
+    networks: [agrimind_net]
+    healthcheck:
+      test: ["CMD","curl","-f","http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  ai-service:
+    build:
+      context: ./ai-service
+      dockerfile: Dockerfile
+    container_name: agrimind_ai
+    restart: unless-stopped
+    env_file: ./ai-service/.env
+    ports: ["8000:8000"]
+    volumes:
+      - ./ai-service/models:/app/models
+      - ai_cache:/root/.cache
+    depends_on:
+      redis: {condition: service_healthy}
+    networks: [agrimind_net]
+    deploy:
+      resources:
+        limits: {memory: 3G}
+        reservations: {memory: 1G}
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: agrimind_frontend
+    restart: unless-stopped
+    ports: ["3000:80"]
+    networks: [agrimind_net]
+
+  nginx:
+    image: nginx:1.25-alpine
+    container_name: agrimind_nginx
+    restart: unless-stopped
+    ports: ["80:80","443:443"]
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+      - nginx_logs:/var/log/nginx
+    depends_on: [backend, frontend, ai-service]
+    networks: [agrimind_net]
+
+volumes:
+  postgres_data:
+  redis_data:
+  ai_cache:
+  nginx_logs:
+
+networks:
+  agrimind_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.22.0.0/16

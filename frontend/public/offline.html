@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AgriMind — Offline</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Space Grotesk', system-ui, sans-serif;
+      background: #030712; color: #f9fafb;
+      min-height: 100vh;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      padding: 24px; text-align: center;
+    }
+    .icon { font-size: 72px; margin-bottom: 24px; }
+    .logo { display: flex; align-items: center; gap: 10px; margin-bottom: 32px; }
+    .logo-box {
+      width: 44px; height: 44px;
+      background: linear-gradient(135deg, #16a34a, #166534);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px;
+    }
+    .logo-text { font-size: 22px; font-weight: 800; color: #fff; }
+    .logo-text span { color: #16a34a; }
+    h1 { font-size: 28px; font-weight: 800; margin-bottom: 12px; }
+    p  { color: #9ca3af; font-size: 15px; line-height: 1.6; max-width: 400px; margin: 0 auto; }
+    .card {
+      background: rgba(255,255,255,0.05);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 20px; padding: 28px;
+      margin-top: 32px; max-width: 440px; width: 100%;
+    }
+    .card h3 { font-size: 15px; font-weight: 700; color: #22c55e; margin-bottom: 14px; }
+    .tip {
+      display: flex; align-items: flex-start; gap: 10px;
+      padding: 12px; border-radius: 12px;
+      background: rgba(255,255,255,0.03);
+      margin-bottom: 10px; text-align: left;
+    }
+    .tip-icon { font-size: 18px; flex-shrink: 0; margin-top: 1px; }
+    .tip p { color: #d1d5db; font-size: 13px; }
+    .tip strong { color: #fff; }
+    .ussd-box {
+      background: linear-gradient(135deg, rgba(22,163,74,0.15), rgba(22,163,74,0.08));
+      border: 1px solid rgba(22,163,74,0.3);
+      border-radius: 16px; padding: 20px; margin-top: 20px;
+    }
+    .ussd-number { font-size: 36px; font-weight: 900; color: #16a34a; margin: 8px 0; }
+    .ussd-label  { color: #6b7280; font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; }
+    .btn {
+      display: inline-block; margin-top: 24px;
+      padding: 14px 32px;
+      background: linear-gradient(135deg, #16a34a, #166534);
+      color: #fff; text-decoration: none;
+      border-radius: 999px; font-weight: 700;
+      font-size: 14px; cursor: pointer; border: none;
+    }
+  </style>
+</head>
+<body>
+  <div class="logo">
+    <div class="logo-box">🌿</div>
+    <div class="logo-text">Agri<span>Mind</span></div>
+  </div>
+
+  <div class="icon">📡</div>
+  <h1>You're Offline</h1>
+  <p>No internet connection detected. Your farm data has been cached and will sync automatically when you reconnect.</p>
+
+  <div class="card">
+    <h3>✅ Still Available Offline</h3>
+    <div class="tip">
+      <div class="tip-icon">🗺️</div>
+      <p><strong>Recent farm data</strong> — your last sensor readings and AI alerts are cached</p>
+    </div>
+    <div class="tip">
+      <div class="tip-icon">📊</div>
+      <p><strong>Dashboard</strong> — last synced data is available for viewing</p>
+    </div>
+    <div class="tip">
+      <div class="tip-icon">🔬</div>
+      <p><strong>Disease library</strong> — all disease info and treatment guides cached</p>
+    </div>
+    <div class="tip">
+      <div class="tip-icon">⏳</div>
+      <p><strong>Pending actions</strong> — orders and readings will sync when back online</p>
+    </div>
+  </div>
+
+  <div class="ussd-box">
+    <div class="ussd-label">No Internet? No Problem</div>
+    <div class="ussd-number">*384#</div>
+    <p style="color:#9ca3af;font-size:13px">Dial from ANY phone. Works on basic feature phones.<br/>Disease check · Prices · Weather · Irrigation — all free.</p>
+  </div>
+
+  <button class="btn" onclick="window.location.reload()">🔄 Try Again</button>
+</body>
+</html>
